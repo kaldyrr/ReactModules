@@ -4,6 +4,10 @@
 
 ## Быстрое подключение
 
+Есть два рабочих варианта. Не смешивайте их в одном проекте.
+
+### Вариант A: скопировать файлы в проект
+
 1. Скопируйте папку `modules` в проект:
 
 ```text
@@ -20,7 +24,7 @@ src/
     index.js
 ```
 
-2. Если хотите импортировать все из одной точки:
+2. Импортируйте относительно файла, где пишете import:
 
 ```jsx
 import {
@@ -33,7 +37,38 @@ import {
 } from "./modules";
 ```
 
-3. Базовая вставка в `src/main.jsx` или `src/App.jsx`:
+Если компонент лежит глубже, например `src/components/Header.jsx`, путь будет другой:
+
+```jsx
+import { useAnalytics } from "../modules";
+```
+
+`from "modules"` без `./` или `../` не сработает, если в проекте не настроен alias.
+
+### Вариант B: установить с GitHub как пакет
+
+```powershell
+npm install github:kaldyrr/ReactModules
+```
+
+После этого импортируйте не из `./modules`, а из имени пакета:
+
+```jsx
+import {
+  AnalyticsProvider,
+  ErrorBoundary,
+  FeatureFlagsProvider,
+  consoleAnalyticsAdapter,
+} from "@kaldyrr/react-modules";
+```
+
+Можно импортировать и отдельный модуль:
+
+```jsx
+import { createApiClient } from "@kaldyrr/react-modules/api-client";
+```
+
+### Базовая вставка в `src/main.jsx` или `src/App.jsx`
 
 ```jsx
 import React from "react";
@@ -74,6 +109,70 @@ ReactDOM.createRoot(document.getElementById("root")).render(
   </React.StrictMode>
 );
 ```
+
+## Ошибка `Could not resolve "modules"` или `Could not resolve "react"`
+
+Самые частые причины:
+
+1. Написано `from "modules"` вместо относительного пути.
+
+```jsx
+// Неправильно, если alias не настроен
+import { useAnalytics } from "modules";
+
+// Правильно из src/App.jsx
+import { useAnalytics } from "./modules";
+
+// Правильно из src/components/Header.jsx
+import { useAnalytics } from "../modules";
+```
+
+2. Папка `modules` лежит не там, откуда вы ее импортируете.
+
+Проверьте структуру:
+
+```text
+src/
+  App.jsx
+  modules/
+    index.js
+    analytics-kit.jsx
+```
+
+Тогда из `src/App.jsx` нужен путь `./modules`.
+
+3. Вы проверяете этот репозиторий отдельно, но не установили зависимости.
+
+```powershell
+npm install
+```
+
+4. В проекте не установлен React.
+
+```powershell
+npm install react react-dom
+```
+
+5. Вы хотите писать `from "modules"` без относительного пути.
+
+Для Vite добавьте alias в `vite.config.js`:
+
+```js
+import { defineConfig } from "vite";
+import react from "@vitejs/plugin-react";
+import path from "node:path";
+
+export default defineConfig({
+  plugins: [react()],
+  resolve: {
+    alias: {
+      modules: path.resolve(__dirname, "src/modules"),
+    },
+  },
+});
+```
+
+После этого `import { useAnalytics } from "modules";` будет работать.
 
 ## Что внутри
 
@@ -308,4 +407,3 @@ function PerformanceReporter() {
 - Для Sentry/Formspree/Web3Forms используйте публичные client-side идентификаторы, которые рассчитаны на работу в браузере.
 - Для платежей, приватных CRM, email-рассылок и admin API делайте proxy через свой backend.
 - В `performance-monitor` не отправляйте персональные данные в `metric.extra`.
-
