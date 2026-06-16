@@ -9,6 +9,7 @@
     ".": "./modules/index.js",
     "./analytics-kit": "./modules/analytics-kit.jsx",
     "./api-client": "./modules/api-client.js",
+    "./browser-console": "./modules/browser-console.jsx",
     "./error-reporter": "./modules/error-reporter.jsx",
     "./feature-flags": "./modules/feature-flags.jsx",
     "./feedback-widget": "./modules/feedback-widget.jsx",
@@ -32,6 +33,7 @@
   "keywords": [
     "react",
     "analytics",
+    "browser-console",
     "feature-flags",
     "error-boundary",
     "api-client",
@@ -39,4 +41,3 @@
   ],
   "license": "MIT"
 }
-

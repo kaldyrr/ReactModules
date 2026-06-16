@@ -1,6 +1,6 @@
 # React JS utility modules
 
-Готовый набор из 8 автономных модулей для React-проектов. Их можно копировать целиком в `src/modules` или импортировать из этой папки как локальную библиотеку.
+Готовый набор из 9 автономных модулей для React-проектов. Их можно копировать целиком в `src/modules` или импортировать из этой папки как локальную библиотеку.
 
 ## Быстрое подключение
 
@@ -15,6 +15,7 @@ src/
   modules/
     analytics-kit.jsx
     api-client.js
+    browser-console.jsx
     error-reporter.jsx
     feature-flags.jsx
     feedback-widget.jsx
@@ -29,6 +30,9 @@ src/
 ```jsx
 import {
   AnalyticsProvider,
+  BrowserConsoleProvider,
+  BrowserConsoleWindow,
+  ConsoleErrorBoundary,
   ErrorBoundary,
   ErrorReporterProvider,
   FeatureFlagsProvider,
@@ -94,16 +98,25 @@ ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>
     <ErrorReporterProvider reportError={reportError}>
       <ErrorBoundary>
-        <AnalyticsProvider
-          adapters={[
-            ga4Adapter({ measurementId: "G-XXXXXXXXXX" }),
-            plausibleAdapter(),
-          ]}
+        <BrowserConsoleProvider
+          persist
+          captureOptions={{ captureFetch: true }}
         >
-          <FeatureFlagsProvider endpoint="/config/feature-flags.json">
-            <App />
-          </FeatureFlagsProvider>
-        </AnalyticsProvider>
+          <ConsoleErrorBoundary>
+            <AnalyticsProvider
+              adapters={[
+                ga4Adapter({ measurementId: "G-XXXXXXXXXX" }),
+                plausibleAdapter(),
+              ]}
+            >
+              <FeatureFlagsProvider endpoint="/config/feature-flags.json">
+                <App />
+              </FeatureFlagsProvider>
+            </AnalyticsProvider>
+          </ConsoleErrorBoundary>
+
+          <BrowserConsoleWindow defaultOpen={false} hotkey="F9" />
+        </BrowserConsoleProvider>
       </ErrorBoundary>
     </ErrorReporterProvider>
   </React.StrictMode>
@@ -323,7 +336,131 @@ export function Root() {
 
 Если Sentry не нужен, используйте `createHttpErrorReporter({ endpoint: "/api/client-errors" })`.
 
-### 6. `geo-weather.jsx`
+### 6. `browser-console.jsx`
+
+Встроенная консоль внутри приложения, когда DevTools/обычная консоль браузера отключены. Модуль перехватывает `console.log`, `console.warn`, `console.error`, runtime errors, unhandled promise rejections и, опционально, ошибки `fetch`.
+
+Минимальное подключение в `src/main.jsx`:
+
+```jsx
+import React from "react";
+import ReactDOM from "react-dom/client";
+import App from "./App";
+import {
+  BrowserConsoleProvider,
+  BrowserConsoleWindow,
+  ConsoleErrorBoundary,
+} from "./modules/browser-console";
+
+ReactDOM.createRoot(document.getElementById("root")).render(
+  <React.StrictMode>
+    <BrowserConsoleProvider>
+      <ConsoleErrorBoundary>
+        <App />
+      </ConsoleErrorBoundary>
+
+      <BrowserConsoleWindow />
+    </BrowserConsoleProvider>
+  </React.StrictMode>
+);
+```
+
+После этого в правом нижнем углу появится кнопка `Console`. Окно также открывается по `F9`.
+
+Расширенный вариант для тестовой/стейджинг-сборки:
+
+```jsx
+<BrowserConsoleProvider
+  persist
+  maxEntries={500}
+  captureOptions={{
+    captureConsole: true,
+    captureErrors: true,
+    captureRejections: true,
+    captureFetch: true,
+    captureSuccessfulFetch: false,
+  }}
+>
+  <ConsoleErrorBoundary
+    fallback={({ error, reset }) => (
+      <div>
+        <h2>Ошибка приложения</h2>
+        <pre>{error.message}</pre>
+        <button onClick={reset}>Перезапустить блок</button>
+      </div>
+    )}
+  >
+    <App />
+  </ConsoleErrorBoundary>
+
+  <BrowserConsoleWindow
+    title="Debug console"
+    position="bottom-right"
+    width={760}
+    height={460}
+    hotkey="F9"
+  />
+</BrowserConsoleProvider>
+```
+
+Создание отдельного окна/кнопки вручную:
+
+```jsx
+import { BrowserConsoleWindow } from "./modules/browser-console";
+
+function DebugTools() {
+  return (
+    <BrowserConsoleWindow
+      defaultOpen={false}
+      showLauncher
+      launcherLabel="Debug"
+      position="bottom-left"
+    />
+  );
+}
+```
+
+Ручная запись в консоль из любого компонента:
+
+```jsx
+import { useBrowserConsole } from "./modules/browser-console";
+
+function SaveButton() {
+  const browserConsole = useBrowserConsole();
+
+  async function save() {
+    try {
+      await api.save();
+      browserConsole.addEntry({
+        level: "info",
+        type: "manual",
+        message: "Settings saved",
+      });
+    } catch (error) {
+      browserConsole.addEntry({
+        level: "error",
+        type: "manual",
+        message: error.message,
+        stack: error.stack,
+      });
+    }
+  }
+
+  return <button onClick={save}>Save</button>;
+}
+```
+
+Если подключаете как пакет:
+
+```jsx
+import {
+  BrowserConsoleProvider,
+  BrowserConsoleWindow,
+  ConsoleErrorBoundary,
+} from "@kaldyrr/react-modules/browser-console";
+```
+
+### 7. `geo-weather.jsx`
 
 Виджет и hook для погоды через Open-Meteo. API не требует ключа для прототипов и некоммерческого использования.
 
@@ -349,7 +486,7 @@ function CustomWeather() {
 }
 ```
 
-### 7. `feedback-widget.jsx`
+### 8. `feedback-widget.jsx`
 
 Готовая форма обратной связи. Работает с вашим backend endpoint, Formspree, Web3Forms или любым JSON POST API.
 
@@ -369,7 +506,7 @@ function App() {
 }
 ```
 
-### 8. `performance-monitor.js`
+### 9. `performance-monitor.js`
 
 Легкий мониторинг Web Vitals-похожих метрик через браузерный `PerformanceObserver`.
 
